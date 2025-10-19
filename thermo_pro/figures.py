@@ -7,6 +7,38 @@ import matplotlib.cm as cm
 import matplotlib.colors as mcolors
 
 
+def plot_temp_humidity_scatter(df, temp_col="Temperature_Celsius", hum_col="Relative_Humidity(%)", cmap="viridis"):
+    df = df.copy()
+    df[temp_col] = pd.to_numeric(df[temp_col], errors="coerce")
+    df[hum_col] = pd.to_numeric(df[hum_col], errors="coerce")
+
+    # Drop rows with NaN
+    df = df.dropna(subset=[temp_col, hum_col])
+
+    # Extract DayOfYear for coloring
+    df["DayOfYear"] = df.index.dayofyear
+
+    # Normalize colormap
+    norm = mcolors.Normalize(vmin=df["DayOfYear"].min(),
+                             vmax=df["DayOfYear"].max())
+    sm = cm.ScalarMappable(cmap=cmap, norm=norm)
+
+    # Plot
+    fig, ax = plt.subplots(figsize=(7, 6))
+    sc = ax.scatter(df[temp_col], df[hum_col],
+                    c=df["DayOfYear"], cmap=cmap, norm=norm,
+                    alpha=0.1, edgecolor="none", s=20,zorder=2)
+
+    ax.set_xlabel("Temperature (°C)")
+    ax.set_ylabel("Relative Humidity (%)")
+    ax.set_title("Temperature vs Humidity (Colored by Day of Year)")
+    ax.spines[['top', 'right']].set_visible(False)
+    ax.grid(True, alpha=0.5, ls="--", zorder=1)
+
+    # Add colorbar
+    cbar = fig.colorbar(sm, ax=ax, orientation="vertical", label="Day of Year")
+
+
 def plot_diurnal_temperature(df, column="Temperature_Celsius", cmap="viridis"):
     df = df.copy()
     df[column] = pd.to_numeric(df[column], errors="coerce")
@@ -66,9 +98,10 @@ def plot_daily_range(df, column, ylabel, title, window=2, color_fill="grey"):
     fig, ax = plt.subplots(figsize=(10, 5))
     ax.fill_between(roll_max.index, roll_min, roll_max,
                     color=color_fill, alpha=0.3,
-                    label=f"{window}-Day Rolling Min–Max")
+                    label=f"{window}-Day Rolling Min–Max", lw=0)
     ax.plot(roll_mean.index, roll_mean,
-            color="red", lw=1.5, label=f"{window}-Day Rolling Mean")
+            color="red", lw=2, label=f"{window}-Day Rolling Mean",
+            solid_capstyle='round', solid_joinstyle='round')
 
     ax.set_xlabel("Date")
     ax.set_ylabel(ylabel)
@@ -89,4 +122,5 @@ def main():
     plot_daily_range(df, "Relative_Humidity(%)", "Relative Humidity (%)", "Rolling Humidity Range")
     plot_diurnal_temperature(df)
     plot_diurnal_temperature(df,"Relative_Humidity(%)")
+    plot_temp_humidity_scatter(df)
     plt.show()

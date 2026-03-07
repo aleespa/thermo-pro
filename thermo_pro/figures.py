@@ -38,46 +38,59 @@ def plot_temp_humidity_scatter(df, temp_col="Temperature_Celsius", hum_col="Rela
     # Add colorbar
     cbar = fig.colorbar(sm, ax=ax, orientation="vertical", label="Day of Year")
 
-
 def plot_diurnal_temperature(df, column="Temperature_Celsius", cmap="viridis"):
     df = df.copy()
     df[column] = pd.to_numeric(df[column], errors="coerce")
 
-    # Extract hour & date info
+    # Extract hour & month info
     df["Hour"] = df.index.hour
-    df["Date"] = df.index.date
-    df["DayOfYear"] = df.index.dayofyear
+    df["Month"] = df.index.month
 
-    # Group by Date & Hour → average per hour per day
-    daily_hourly = df.groupby(["Date", "DayOfYear", "Hour"])[column].mean().reset_index()
+    # Group by Month & Hour → average per hour per month
+    monthly_hourly = df.groupby(["Month", "Hour"])[column].mean().reset_index()
 
-    # Normalize colormap to days of year
-    norm = mcolors.Normalize(vmin=daily_hourly["DayOfYear"].min(),
-                             vmax=daily_hourly["DayOfYear"].max())
-    sm = cm.ScalarMappable(cmap=cmap, norm=norm)
+    # Assign each month a color drawn from its season's colormap
+    # Sample at 0.3, 0.55, 0.8 to avoid very dark/light extremes
+    season_cmaps = {
+        "winter": [12, 1, 2],
+        "spring": [3, 4, 5],
+        "summer": [6, 7, 8],
+        "autumn": [9, 10, 11],
+    }
+    sample_points = [0.3, 0.55, 0.8]
+
+    month_colors = {}
+    for season, months in season_cmaps.items():
+        cmap_obj = cm.get_cmap(season)
+        for month, t in zip(months, sample_points):
+            month_colors[month] = cmap_obj(t)
+
+    month_names = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ]
 
     # Plot
     fig, ax = plt.subplots(figsize=(10, 5))
 
-    for day, group in daily_hourly.groupby("DayOfYear"):
-        ax.plot(group["Hour"], group[column],
-                color=sm.to_rgba(day), alpha=0.55, lw=1)
-
-    # Mean profile in bold black
-    mean_profile = daily_hourly.groupby("Hour")[column].mean()
-    ax.plot(mean_profile.index, mean_profile, color="black", lw=2, label="Mean Profile")
+    for month, group in monthly_hourly.groupby("Month"):
+        ax.plot(
+            group["Hour"], group[column],
+            color=month_colors[month],
+            lw=2,
+            label=month_names[month - 1]
+        )
 
     ax.set_xlim(0, 23)
     ax.set_xlabel("Hour of Day")
     ax.set_ylabel("Temperature (°C)")
-    ax.set_title("Daily Temperature Profiles (Colored by Day of Year)")
+    ax.set_title("Monthly Mean Diurnal Temperature Profiles")
     ax.grid(True, alpha=0.5, ls="--")
     ax.spines[['top', 'right']].set_visible(False)
-    ax.legend()
+    ax.legend(title="Month", bbox_to_anchor=(1.02, 1), loc="upper left")
 
-    # Add colorbar
-    cbar = fig.colorbar(sm, ax=ax, orientation="vertical", label="Day of Year")
-
+    plt.tight_layout()
+    plt.show()
 
 def plot_daily_range(df, column, ylabel, title, window=2, color_fill="grey"):
     df = df.copy()
@@ -116,6 +129,7 @@ def main():
         Path("data/ThermoProSensor_export_TP357S _04092025.csv"),
         Path("data/ThermoProSensor_export_TP357S _16102025.csv"),
         Path("data/ThermoProSensor_export_TP357S _06032025.csv"),
+        Path("data/ThermoProSensor_export_Sala_05032026.csv"),
     ])
 
     plot_daily_range(df, "Temperature_Celsius", "Temperature (°C)", "Rolling Temperature Range")

@@ -52,12 +52,17 @@ def plot_year_vs_normal(
     period: tuple[int, int],
     columns: tuple[str, ...] = ("tmax", "tmin"),
     smooth: int = 7,
+    clims: dict[str, pd.DataFrame] | None = None,
 ):
     """Daily trace for ``year`` against the baseline percentile envelope.
 
     One panel per column. Red/blue shading marks the stretches where the year
     left the baseline 10th-90th band -- the genuinely unusual spells.
+
+    ``clims`` optionally supplies an already-computed climatology per column,
+    keyed by column name, so a caller redrawing repeatedly need not rebuild it.
     """
+    clims = clims or {}
     fig, axes = plt.subplots(
         len(columns), 1, figsize=(12, 4.2 * len(columns)), sharex=True, facecolor=SURFACE,
         layout="constrained",
@@ -67,7 +72,9 @@ def plot_year_vs_normal(
     lo, hi = period
 
     for ax, column in zip(axes, columns):
-        clim = climate.climatology(df, column, period)
+        clim = clims.get(column)
+        if clim is None:
+            clim = climate.climatology(df, column, period)
         observed = climate.year_series(df, column, year)
         # The bands already pool a +/-7 day window, so smoothing the year to
         # match keeps the two comparable rather than pitting noise against a mean.
@@ -99,14 +106,20 @@ def plot_year_vs_normal(
     return fig
 
 
-def plot_monthly_anomaly(df: pd.DataFrame, year: int, period: tuple[int, int], column: str = "tmax"):
+def plot_monthly_anomaly(
+    df: pd.DataFrame,
+    year: int,
+    period: tuple[int, int],
+    column: str = "tmax",
+    clim: pd.DataFrame | None = None,
+):
     """Each month's departure from normal, shown against the baseline spread.
 
     Grey dots are the individual baseline years, so an unusual month is one
     where the highlighted marker sits clear of the grey cloud.
     """
     cal = climate.add_calendar(df)
-    clim = climate.climatology(df, column, period)
+    clim = climate.climatology(df, column, period) if clim is None else clim
     lo, hi = period
 
     # Departure from the day-of-year baseline mean, then averaged per month.
@@ -153,6 +166,8 @@ def plot_cumulative_anomaly(
     period: tuple[int, int],
     column: str = "tmax",
     highlight_recent: int = 5,
+    clim: pd.DataFrame | None = None,
+    grid: pd.DataFrame | None = None,
 ):
     """Running total of daily departure from normal, year against baseline.
 
@@ -162,8 +177,14 @@ def plot_cumulative_anomaly(
     The ``highlight_recent`` most recent baseline years are drawn in blue, so
     the selected year can be read against the recent past as well as against
     the full baseline.
+
+    ``clim`` and ``grid`` optionally supply precomputed results, which matters
+    here more than anywhere else: this draws one line per baseline year.
     """
-    clim = climate.climatology(df, column, period)
+    if grid is None:
+        grid = climate.year_grid(df, column)
+    if clim is None:
+        clim = climate.climatology(df, column, period, grid=grid)
     lo, hi = period
     recent_lo = max(lo, hi - highlight_recent + 1)
     x = REF_CALENDAR
@@ -171,8 +192,12 @@ def plot_cumulative_anomaly(
     fig, ax = plt.subplots(figsize=(12, 5.5), facecolor=SURFACE, layout="constrained")
     ax.axhline(0, color=AXIS, lw=1, zorder=1)
 
+    # Slice rows out of the shared grid rather than calling year_series per
+    # year -- that rebuilds the whole calendar index on every iteration.
     for baseline_year in range(lo, hi + 1):
-        series = climate.year_series(df, column, baseline_year)
+        if baseline_year not in grid.index:
+            continue
+        series = grid.loc[baseline_year]
         if series.notna().sum() < 300:
             continue
         recent = baseline_year >= recent_lo
@@ -188,7 +213,8 @@ def plot_cumulative_anomaly(
         ax.plot([], [], color=BAND_INNER, lw=0.9, label=f"{lo}-{recent_lo - 1} baseline years")
     ax.plot([], [], color=RECENT, lw=1.5, label=f"{recent_lo}-{hi} (most recent {hi - recent_lo + 1})")
 
-    cumulative = (climate.year_series(df, column, year) - clim["mean"]).cumsum()
+    selected = grid.loc[year] if year in grid.index else pd.Series(index=range(1, 366), dtype=float)
+    cumulative = (selected - clim["mean"]).cumsum()
     final = cumulative.dropna()
     colour = WARM if (not final.empty and final.iloc[-1] >= 0) else COOL
     # Surface halo so the selected year stays separable from the blue bundle

@@ -1,0 +1,15 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+runOnSave = true
+
+[theme]
+# Matched to thermo_pro/style.py. The figures carry their own #fcfcfb surface and
+# are cropped tight to it, so against Streamlit's default white every chart would
+# sit on a visible off-white rectangle.
+base = "light"
+backgroundColor = "#fcfcfb"           # style.SURFACE
+secondaryBackgroundColor = "#eceae4"  # style.BAND_OUTER
+textColor = "#0b0b0b"                 # style.INK
+primaryColor = "#2a78d6"              # style.COOL

@@ -19,12 +19,10 @@ Responses are cached under ``data/cache`` so repeated plotting works offline.
 
 from dataclasses import dataclass
 from io import StringIO
-from pathlib import Path
-
 import pandas as pd
 import requests
 
-CACHE_DIR = Path("data/cache")
+from thermo_pro.paths import CACHE_DIR
 
 OPEN_METEO_URL = "https://archive-api.open-meteo.com/v1/archive"
 NCEI_URL = "https://www.ncei.noaa.gov/access/services/data/v1"

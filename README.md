@@ -2,6 +2,19 @@
 
 Indoor ThermoPro sensor logs, plus London outdoor climate for context.
 
+## Dashboard
+
+```bash
+uv run streamlit run app.py     # -> http://localhost:8501
+```
+
+Two pages — **London climate** (year, baseline length, source and measure in the
+sidebar; stat tiles and the four climate figures) and **Indoor sensor** (date range
+and measure; the sensor figures). Every chart has a PNG download that produces the
+same file `--save` would.
+
+The CLI below still works and is the better tool for scripted or batch output.
+
 ## How unusual was a given year?
 
 ```bash
@@ -82,3 +95,11 @@ February 29 is dropped so every year shares a 365-day axis.
 If the selected year is still running, every baseline year is cut to the same
 calendar days before the annual means are compared. Otherwise a year ending in
 August would be judged on its summer alone and look far warmer than it is.
+
+## A warning about the sensor exports
+
+`thermo_pro/paths.py` lists the exports explicitly, and **the order matters**. The
+app's exports overlap heavily: 1,171,927 raw rows collapse to 575,215, so 596,712
+timestamps appear in more than one file. `read_multiple_files` resolves them with
+`keep="first"`, which means the winning value depends on list order — and the files
+disagree on 142 readings. Append new exports at the end; do not sort the list.

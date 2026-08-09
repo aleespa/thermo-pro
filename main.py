@@ -5,6 +5,8 @@
     python main.py 2022 --source ncei   real station observations, not reanalysis
     python main.py 2022 --column tmin   overnight minima instead of daytime maxima
     python main.py --sensor             the original indoor ThermoPro plots
+
+For the interactive version of all of this:  uv run streamlit run app.py
 """
 
 import argparse
@@ -15,15 +17,7 @@ import matplotlib.pyplot as plt
 from thermo_pro import climate, climate_figures, figures
 from thermo_pro.climate_sources import HEATHROW, load_daily
 from thermo_pro.data import HUMIDITY, TEMP, read_multiple_files
-
-SENSOR_FILES = [
-    Path("data/ThermoProSensor_export_TP357S _04092025.csv"),
-    Path("data/ThermoProSensor_export_TP357S _16102025.csv"),
-    Path("data/ThermoProSensor_export_TP357S _06032025.csv"),
-    Path("data/ThermoProSensor_export_Sala_05032026.csv"),
-    Path("data/TempProSensor_Export_Sala_01062026.csv"),
-    Path("data/TempProSensor_Export_Sala_09082026.csv"),
-]
+from thermo_pro.paths import SENSOR_FILES
 
 
 def climate_report(year: int, baseline: int, source: str, column: str, save: Path | None) -> None:

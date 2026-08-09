@@ -46,26 +46,43 @@ def baseline_years(df: pd.DataFrame, year: int, length: int = 30) -> tuple[int, 
     return max(first, last - length + 1), last
 
 
+def year_grid(df: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Every year of the record as a row of 365 daily values.
+
+    One :func:`add_calendar` pass for the whole record. Callers that want many
+    years should slice this rather than call :func:`year_series` per year --
+    that re-walks the entire record each time.
+    """
+    cal = add_calendar(df)
+    return (
+        cal.pivot_table(index="year", columns="doy", values=column, aggfunc="mean")
+        .reindex(columns=range(1, 366))
+    )
+
+
 def climatology(
     df: pd.DataFrame,
     column: str,
     period: tuple[int, int],
     window: int = 7,
     percentiles: tuple[int, ...] = PERCENTILES,
+    grid: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Per-calendar-day distribution of ``column`` over the baseline ``period``.
 
     Returns a frame indexed by day-of-year 1-365 with a ``mean`` column and one
     column per requested percentile (``p10``, ``p25``, ...).
-    """
-    cal = add_calendar(df)
-    lo, hi = period
-    subset = cal[(cal["year"] >= lo) & (cal["year"] <= hi)]
 
-    # years x 365 grid, then wrap the ends so the window is continuous at New Year.
-    grid = subset.pivot_table(index="year", columns="doy", values=column, aggfunc="mean")
-    grid = grid.reindex(columns=range(1, 366)).to_numpy(dtype=float)
-    padded = np.concatenate([grid[:, -window:], grid, grid[:, :window]], axis=1)
+    Pass ``grid`` (from :func:`year_grid`) to reuse an already-built matrix.
+    """
+    lo, hi = period
+    if grid is None:
+        grid = year_grid(df, column)
+    years = grid.index
+    subset = grid[(years >= lo) & (years <= hi)].to_numpy(dtype=float)
+
+    # Wrap the ends so the window is continuous at New Year.
+    padded = np.concatenate([subset[:, -window:], subset, subset[:, :window]], axis=1)
 
     rows = []
     for day in range(365):

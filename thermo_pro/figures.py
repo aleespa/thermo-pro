@@ -130,6 +130,7 @@ def main():
         Path("data/ThermoProSensor_export_TP357S _16102025.csv"),
         Path("data/ThermoProSensor_export_TP357S _06032025.csv"),
         Path("data/ThermoProSensor_export_Sala_05032026.csv"),
+        Path("data/TempProSensor_Export_Sala_01062026.csv")
     ])
 
     plot_daily_range(df, "Temperature_Celsius", "Temperature (°C)", "Rolling Temperature Range")

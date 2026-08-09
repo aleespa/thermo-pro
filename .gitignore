@@ -9,3 +9,9 @@ wheels/
 # Virtual environments
 .venv
 .idea
+
+# Downloaded weather data and rendered figures
+data/cache/
+out/
+*.dly
+data/ghcnd-stations.txt

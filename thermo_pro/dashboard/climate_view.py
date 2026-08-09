@@ -3,8 +3,9 @@
 import streamlit as st
 
 from thermo_pro import climate, climate_figures
+from thermo_pro import plotly_climate_figures as pcf
 from thermo_pro.dashboard import loaders
-from thermo_pro.dashboard.render import figure_block
+from thermo_pro.dashboard.render import plotly_block
 
 COLUMN_LABELS = {"tmax": "Daily maximum", "tmin": "Daily minimum"}
 SOURCE_HELP = (
@@ -20,7 +21,13 @@ def _controls() -> dict:
     source = st.sidebar.selectbox("Data source", ("open-meteo", "ncei"), help=SOURCE_HELP)
 
     first, last = loaders.outdoor_year_range(source)
-    year = st.sidebar.slider("Year", first + 1, last, value=min(2022, last))
+    # Most recent first: the interesting years are at the recent end, and a
+    # dropdown makes picking a specific year direct rather than a drag.
+    years = list(range(last, first, -1))
+    default = min(2022, last)
+    year = st.sidebar.selectbox(
+        "Year", years, index=years.index(default) if default in years else 0
+    )
     baseline = st.sidebar.slider(
         "Baseline length (years)", 5, 40, value=30,
         help="The complete years immediately before the selected one, clipped to what "
@@ -76,19 +83,21 @@ def render() -> None:
     # No fragment on this one: it owns no widget, so nothing could ever rerun it
     # in isolation, and a widget elsewhere reruns the whole page regardless.
     st.subheader("Where the year sits in the whole record")
-    figure_block(
-        lambda: climate_figures.plot_year_ranking(df, year, period, column),
+    plotly_block(
+        lambda: pcf.plot_year_ranking(df, year, period, column),
         key=("ranking", source, year, period, column),
         filename=f"{year}_{column}_ranking.png",
+        png_build=lambda: climate_figures.plot_year_ranking(df, year, period, column),
     )
 
     _cumulative(df, source, year, period, column, clim, grid)
 
     st.subheader("Which months were unusual")
-    figure_block(
-        lambda: climate_figures.plot_monthly_anomaly(df, year, period, column, clim=clim),
+    plotly_block(
+        lambda: pcf.plot_monthly_anomaly(df, year, period, column, clim=clim),
         key=("monthly", source, year, period, column),
         filename=f"{year}_{column}_monthly.png",
+        png_build=lambda: climate_figures.plot_monthly_anomaly(df, year, period, column, clim=clim),
     )
 
     _daily(df, source, year, period)
@@ -103,12 +112,15 @@ def _cumulative(df, source, year, period, column, clim, grid) -> None:
     st.subheader("How the departure accumulated")
     recent = st.slider("Recent years to highlight in blue", 0, 15, value=5,
                        key="highlight_recent")
-    figure_block(
-        lambda: climate_figures.plot_cumulative_anomaly(
+    plotly_block(
+        lambda: pcf.plot_cumulative_anomaly(
             df, year, period, column, highlight_recent=recent, clim=clim, grid=grid
         ),
         key=("cumulative", source, year, period, column, recent),
         filename=f"{year}_{column}_cumulative.png",
+        png_build=lambda: climate_figures.plot_cumulative_anomaly(
+            df, year, period, column, highlight_recent=recent, clim=clim, grid=grid
+        ),
     )
 
 
@@ -118,8 +130,11 @@ def _daily(df, source, year, period) -> None:
     st.subheader("Day by day against the normal envelope")
     smooth = st.slider("Smoothing (days)", 1, 21, value=7, key="daily_smooth")
     clims = {c: loaders.climatology(source, c, period) for c in ("tmax", "tmin")}
-    figure_block(
-        lambda: climate_figures.plot_year_vs_normal(df, year, period, smooth=smooth, clims=clims),
+    plotly_block(
+        lambda: pcf.plot_year_vs_normal(df, year, period, smooth=smooth, clims=clims),
         key=("daily", source, year, period, smooth),
         filename=f"{year}_daily.png",
+        png_build=lambda: climate_figures.plot_year_vs_normal(
+            df, year, period, smooth=smooth, clims=clims
+        ),
     )

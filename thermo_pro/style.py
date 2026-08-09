@@ -8,7 +8,10 @@ context rather than subject recedes to grey.
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 
-SURFACE = "#fcfcfb"
+# The chart surface is pure white and the page behind it is a shade darker (see
+# .streamlit/config.toml), so a figure reads as a distinct object on the page and
+# the grey bands have something to sit against.
+SURFACE = "#ffffff"
 INK = "#0b0b0b"
 SECONDARY = "#52514e"
 MUTED = "#898781"

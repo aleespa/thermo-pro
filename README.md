@@ -10,10 +10,27 @@ uv run streamlit run app.py     # -> http://localhost:8501
 
 Two pages — **London climate** (year, baseline length, source and measure in the
 sidebar; stat tiles and the four climate figures) and **Indoor sensor** (date range
-and measure; the sensor figures). Every chart has a PNG download that produces the
-same file `--save` would.
+and measure; the sensor figures).
+
+The dashboard charts are **Plotly**: hover for values, box-zoom into a heatwave,
+click a legend entry to hide a series, and the 2×2 season grids zoom together.
+Each chart also has a **Download PNG** button that renders the *matplotlib*
+version, so a download is byte-identical to `--save` output.
 
 The CLI below still works and is the better tool for scripted or batch output.
+
+### Two chart implementations
+
+`figures.py` / `climate_figures.py` are matplotlib and serve the CLI.
+`plotly_figures.py` / `plotly_climate_figures.py` mirror them function for
+function, with the same signatures, and serve the dashboard. The palette in
+`style.py` is shared — `plotly_style.py` imports the colour constants rather than
+copying them, so there is one palette and two renderers.
+
+**They will drift unless watched.** A change to a chart means changing it twice.
+
+One deliberate difference: the density chart uses rectangular bins in Plotly
+rather than hexagons, because Plotly has no hexbin trace.
 
 ## How unusual was a given year?
 

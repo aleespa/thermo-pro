@@ -5,11 +5,11 @@ gatherUsageStats = false
 runOnSave = true
 
 [theme]
-# Matched to thermo_pro/style.py. The figures carry their own #fcfcfb surface and
-# are cropped tight to it, so against Streamlit's default white every chart would
-# sit on a visible off-white rectangle.
+# A three-step hierarchy, darkest to lightest: sidebar, page, chart surface.
+# The charts are pure white (style.SURFACE) and the page is a shade darker, so a
+# figure reads as its own object rather than dissolving into the background.
 base = "light"
-backgroundColor = "#fcfcfb"           # style.SURFACE
-secondaryBackgroundColor = "#eceae4"  # style.BAND_OUTER
+backgroundColor = "#f2f1ed"           # page plane, one step below the charts
+secondaryBackgroundColor = "#e6e4dd"  # sidebar and widget fills
 textColor = "#0b0b0b"                 # style.INK
 primaryColor = "#2a78d6"              # style.COOL

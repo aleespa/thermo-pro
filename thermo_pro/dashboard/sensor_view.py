@@ -4,9 +4,10 @@ import pandas as pd
 import streamlit as st
 
 from thermo_pro import figures
+from thermo_pro import plotly_figures as pf
 from thermo_pro.data import HUMIDITY, TEMP
 from thermo_pro.dashboard import loaders
-from thermo_pro.dashboard.render import figure_block
+from thermo_pro.dashboard.render import plotly_block
 
 COLUMN_LABELS = {TEMP: "Temperature", HUMIDITY: "Humidity"}
 
@@ -62,10 +63,11 @@ def render() -> None:
 
     # No widget of its own, so no fragment.
     st.subheader("Against London outdoors")
-    figure_block(
-        lambda: figures.plot_indoor_vs_outdoor(df, loaders.outdoor(source)),
+    plotly_block(
+        lambda: pf.plot_indoor_vs_outdoor(df, loaders.outdoor(source)),
         key=("indoor_outdoor", source, window),
         filename="sensor_indoor_vs_outdoor.png",
+        png_build=lambda: figures.plot_indoor_vs_outdoor(df, loaders.outdoor(source)),
     )
 
     _density(df, window)
@@ -75,10 +77,11 @@ def render() -> None:
 def _over_time(df, column, label, window) -> None:
     st.subheader(f"Indoor {label} over the record")
     smooth = st.slider("Smoothing (days)", 1, 30, value=7, key="sensor_smooth")
-    figure_block(
-        lambda: figures.plot_daily_range(df, column, smooth=smooth),
+    plotly_block(
+        lambda: pf.plot_daily_range(df, column, smooth=smooth),
         key=("daily_range", column, window, smooth),
         filename=f"sensor_daily_{label}.png",
+        png_build=lambda: figures.plot_daily_range(df, column, smooth=smooth),
     )
 
 
@@ -90,10 +93,11 @@ def _diurnal(df, column, label, window) -> None:
         help="Month-hours backed by fewer days than this are dropped. The log has gaps, "
              "and a month present for one morning would otherwise draw a stub curve.",
     )
-    figure_block(
-        lambda: figures.plot_diurnal_profiles(df, column, min_days=min_days),
+    plotly_block(
+        lambda: pf.plot_diurnal_profiles(df, column, min_days=min_days),
         key=("diurnal", column, window, min_days),
         filename=f"sensor_diurnal_{label}.png",
+        png_build=lambda: figures.plot_diurnal_profiles(df, column, min_days=min_days),
     )
 
 
@@ -101,8 +105,9 @@ def _diurnal(df, column, label, window) -> None:
 def _density(df, window) -> None:
     st.subheader("Temperature against humidity")
     gridsize = st.slider("Bin resolution", 15, 80, value=42, key="density_gridsize")
-    figure_block(
-        lambda: figures.plot_joint_density(df, gridsize=gridsize),
+    plotly_block(
+        lambda: pf.plot_joint_density(df, gridsize=gridsize),
         key=("density", window, gridsize),
         filename="sensor_joint_density.png",
+        png_build=lambda: figures.plot_joint_density(df, gridsize=gridsize),
     )

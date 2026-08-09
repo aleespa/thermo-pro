@@ -21,7 +21,25 @@ Prints a summary and draws four figures, coarse to fine:
 | `monthly` | Which months were unusual, against the spread of baseline years? |
 | `daily` | Day by day, when did the year leave the normal envelope? |
 
-The indoor sensor plots are still there: `uv run python main.py --sensor`.
+## The indoor sensor
+
+```bash
+uv run python main.py --sensor            # six figures from the ThermoPro logs
+uv run python main.py --sensor --save out # also write PNGs
+```
+
+| Figure | Question it answers |
+|---|---|
+| `daily_temperature` / `daily_humidity` | What did the min-max envelope do over the whole record? |
+| `diurnal_temperature` / `diurnal_humidity` | What shape does an average day have, and how does that shift by season? |
+| `joint_density` | How do temperature and humidity move together, season by season? |
+| `indoor_vs_outdoor` | How does the room track London outdoors, and how big is the gap? |
+
+The sensor logs a reading a minute — roughly 475k rows — so these use daily
+aggregates and 2-D density rather than raw scatter, which at that volume is a
+solid blob of ink. The diurnal panels drop any month-hour backed by fewer than
+five days, because the log has gaps and a month present for a single morning
+would otherwise draw a stub curve that looks like a real profile.
 
 ## Where the outdoor data comes from
 

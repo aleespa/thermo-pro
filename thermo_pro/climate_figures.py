@@ -19,50 +19,23 @@ import pandas as pd
 
 from thermo_pro import climate
 from thermo_pro.climate import REF_CALENDAR
-
-SURFACE = "#fcfcfb"
-INK = "#0b0b0b"
-SECONDARY = "#52514e"
-MUTED = "#898781"
-GRID = "#e1e0d9"
-AXIS = "#c3c2b7"
-
-WARM = "#e34948"  # diverging warm pole
-COOL = "#2a78d6"  # diverging cool pole
-# A lighter step of the same blue for the recent-years bundle, so it stays
-# clearly blue without competing with COOL when the selected year is a cool one.
-RECENT = "#5598e7"
-BAND_OUTER = "#eceae4"
-BAND_INNER = "#d8d7cf"
+from thermo_pro.style import (
+    AXIS,
+    BAND_INNER,
+    BAND_OUTER,
+    COOL,
+    INK,
+    MUTED,
+    RECENT,
+    SECONDARY,
+    SURFACE,
+    WARM,
+    legend_below,
+    style_axes,
+)
 
 LABELS = {"tmax": "daily maximum", "tmin": "daily minimum"}
 MONTH_ABBR = [d.strftime("%b") for d in REF_CALENDAR if d.day == 1]
-
-
-def _style(ax, ylabel: str, title: str, subtitle: str = "") -> None:
-    """Recessive chrome: hairline solid grid, muted axes, no top/right spines."""
-    ax.set_facecolor(SURFACE)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.spines[["left", "bottom"]].set_color(AXIS)
-    ax.spines[["left", "bottom"]].set_linewidth(0.8)
-    ax.tick_params(colors=MUTED, labelsize=9, length=3, width=0.8)
-    ax.grid(True, color=GRID, lw=0.7, ls="-", zorder=0)
-    ax.set_axisbelow(True)
-    ax.set_ylabel(ylabel, color=SECONDARY, fontsize=10)
-    if title:
-        # The subtitle sits just above the axes, so the title has to clear it.
-        ax.set_title(title, color=INK, fontsize=12, loc="left", pad=30 if subtitle else 8)
-    if subtitle:
-        ax.annotate(
-            subtitle,
-            xy=(0, 1),
-            xycoords="axes fraction",
-            xytext=(0, 8),
-            textcoords="offset points",
-            color=MUTED,
-            fontsize=9,
-            va="bottom",
-        )
 
 
 def _month_axis(ax) -> None:
@@ -71,27 +44,6 @@ def _month_axis(ax) -> None:
     ax.set_xticks(REF_CALENDAR[REF_CALENDAR.day == 1])
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
     ax.set_xlim(REF_CALENDAR[0], REF_CALENDAR[-1])
-
-
-def _legend_below(fig, ax, ncol: int) -> None:
-    """One legend for the whole figure, in its own row under the plot.
-
-    ``outside lower center`` makes the constrained layout engine reserve the
-    space, so the legend never lands on the data or gets clipped on save.
-    """
-    handles, labels = ax.get_legend_handles_labels()
-    fig.legend(
-        handles,
-        labels,
-        loc="outside lower center",
-        ncol=ncol,
-        frameon=False,
-        fontsize=9,
-        labelcolor=SECONDARY,
-        borderaxespad=0.8,
-        columnspacing=2.2,
-        handletextpad=0.7,
-    )
 
 
 def plot_year_vs_normal(
@@ -140,10 +92,10 @@ def plot_year_vs_normal(
         ax.plot(x, values, color=INK, lw=1.8, zorder=5,
                 label=f"{year} ({smooth}-day mean)", solid_capstyle="round")
 
-        _style(ax, "Temperature (°C)", f"{year} {LABELS.get(column, column)} vs {lo}-{hi} normal")
+        style_axes(ax, "Temperature (°C)", f"{year} {LABELS.get(column, column)} vs {lo}-{hi} normal")
         _month_axis(ax)
 
-    _legend_below(fig, axes[0], ncol=6)
+    legend_below(fig, axes[0], ncol=6)
     return fig
 
 
@@ -168,8 +120,6 @@ def plot_monthly_anomaly(df: pd.DataFrame, year: int, period: tuple[int, int], c
     fig, ax = plt.subplots(figsize=(12, 5.5), facecolor=SURFACE, layout="constrained")
     ax.axhline(0, color=AXIS, lw=1, zorder=1)
 
-    # Spread the baseline years evenly across a narrow band instead of jittering
-    # randomly -- deterministic, and no accidental clumping.
     # Spread each month's baseline years low-to-high across a narrow band, so the
     # cluster reads as that month's distribution rather than as a hidden time axis.
     for month in baseline.columns:
@@ -189,11 +139,11 @@ def plot_monthly_anomaly(df: pd.DataFrame, year: int, period: tuple[int, int], c
     ax.set_xticks(range(1, 13))
     ax.set_xticklabels(MONTH_ABBR)
     ax.set_xlim(0.4, 12.6)
-    _style(ax, "Departure from normal (°C)",
+    style_axes(ax, "Departure from normal (°C)",
            f"{year} monthly {LABELS.get(column, column)} anomaly vs {lo}-{hi}",
            "Grey dots show where each baseline year landed in that month")
     ax.grid(axis="x", visible=False)
-    _legend_below(fig, ax, ncol=2)
+    legend_below(fig, ax, ncol=2)
     return fig
 
 
@@ -262,13 +212,13 @@ def plot_cumulative_anomaly(
             va="center",
         )
 
-    _style(ax, "Cumulative departure (°C-days)",
+    style_axes(ax, "Cumulative departure (°C-days)",
            f"{year} running {LABELS.get(column, column)} anomaly vs {lo}-{hi}",
            f"Each thin line is one baseline year; the {hi - recent_lo + 1} most recent are blue")
     _month_axis(ax)
     # Room at the right for the end-of-line value label.
     ax.set_xlim(REF_CALENDAR[0], REF_CALENDAR[-1] + pd.Timedelta(days=44))
-    _legend_below(fig, ax, ncol=3)
+    legend_below(fig, ax, ncol=3)
     return fig
 
 
@@ -322,10 +272,10 @@ def plot_year_ranking(df: pd.DataFrame, year: int, period: tuple[int, int], colu
     subtitle = f"Zero is the {lo}-{hi} average"
     if partial:
         subtitle += f"; every year cut to the same {len(days)} days as {year}"
-    _style(ax, "Departure from baseline mean (°C)",
+    style_axes(ax, "Departure from baseline mean (°C)",
            f"{span} mean {LABELS.get(column, column)} temperature, every year on record",
            subtitle)
     ax.grid(axis="x", visible=False)
     ax.set_xlabel("Year", color=SECONDARY, fontsize=10)
-    _legend_below(fig, ax, ncol=3)
+    legend_below(fig, ax, ncol=3)
     return fig

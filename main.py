@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 
 from thermo_pro import climate, climate_figures, figures
 from thermo_pro.climate_sources import HEATHROW, load_daily
+from thermo_pro.data import HUMIDITY, TEMP, read_multiple_files
 
 SENSOR_FILES = [
     Path("data/ThermoProSensor_export_TP357S _04092025.csv"),
@@ -21,6 +22,7 @@ SENSOR_FILES = [
     Path("data/ThermoProSensor_export_TP357S _06032025.csv"),
     Path("data/ThermoProSensor_export_Sala_05032026.csv"),
     Path("data/TempProSensor_Export_Sala_01062026.csv"),
+    Path("data/TempProSensor_Export_Sala_09082026.csv"),
 ]
 
 
@@ -49,13 +51,26 @@ def climate_report(year: int, baseline: int, source: str, column: str, save: Pat
     plt.show()
 
 
-def sensor_report() -> None:
-    df = figures.read_multiple_files(SENSOR_FILES)
-    figures.plot_daily_range(df, "Temperature_Celsius", "Temperature (°C)", "Rolling Temperature Range")
-    figures.plot_daily_range(df, "Relative_Humidity(%)", "Relative Humidity (%)", "Rolling Humidity Range")
-    figures.plot_diurnal_temperature(df)
-    figures.plot_diurnal_temperature(df, "Relative_Humidity(%)")
-    figures.plot_temp_humidity_scatter(df)
+def sensor_report(source: str, save: Path | None) -> None:
+    df = read_multiple_files(SENSOR_FILES)
+    outdoor = load_daily(location=HEATHROW, source=source)
+
+    named_figures = {
+        "daily_temperature": figures.plot_daily_range(df, TEMP),
+        "daily_humidity": figures.plot_daily_range(df, HUMIDITY),
+        "diurnal_temperature": figures.plot_diurnal_profiles(df, TEMP),
+        "diurnal_humidity": figures.plot_diurnal_profiles(df, HUMIDITY),
+        "joint_density": figures.plot_joint_density(df),
+        "indoor_vs_outdoor": figures.plot_indoor_vs_outdoor(df, outdoor),
+    }
+
+    if save:
+        save.mkdir(parents=True, exist_ok=True)
+        for name, fig in named_figures.items():
+            path = save / f"sensor_{name}.png"
+            fig.savefig(path, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
+            print(f"Saved {path}")
+
     plt.show()
 
 
@@ -72,7 +87,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.sensor:
-        sensor_report()
+        sensor_report(args.source, args.save)
     elif args.year:
         climate_report(args.year, args.baseline, args.source, args.column, args.save)
     else:
